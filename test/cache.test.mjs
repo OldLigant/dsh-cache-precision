@@ -5,6 +5,7 @@ import {
   formatPercent,
   formatDetailPercent,
   percentDigits,
+  skinPercentText,
   MAX_PERCENT_DIGITS,
 } from '../index.js'
 
@@ -104,5 +105,50 @@ test('formatPercent never round-displays a sub-100 value as 100%', () => {
       const text = formatPercent(percent, base)
       assert.equal(Number(text) < 100, true, `${percent} (base ${base}) displayed as ${text}%`)
     }
+  }
+})
+
+test('a skin figure takes the rough reading, over the whole-percent value it shows', () => {
+  // The skin writes the largest whole percent a partial hit reaches, ties
+  // rounded up, so 83.558% reaches 84 there and reads 83.6 at one decimal.
+  assert.equal(skinPercentText(83.558, '84'), formatPercent(83.558, 1))
+  assert.equal(skinPercentText(83.558, '84'), '83.6')
+  assert.equal(skinPercentText(99.6, '99.9'), '99.6')
+  assert.equal(skinPercentText(97.34, '97'), '97.3')
+})
+
+test('a skin figure deepens exactly like the pill near 100%', () => {
+  assert.equal(skinPercentText(99.96, '99.9'), '99.96')
+  assert.equal(skinPercentText((99999970 / 100000000) * 100, '99.9'), '99.99997')
+  assert.equal(skinPercentText(100, '100'), '100.0')
+})
+
+test('a skin figure is left alone when it is not that ratio', () => {
+  // The skin rounds at most half a percent, so a whole percent away is not
+  // this ratio: the number stopped meaning the cache hit.
+  assert.equal(skinPercentText(12.3, '99'), null)
+  assert.equal(skinPercentText(99, '98'), null)
+  assert.equal(skinPercentText(100, '1'), null)
+})
+
+test('a skin figure with no number in it is left alone', () => {
+  assert.equal(skinPercentText(99, ''), null)
+  assert.equal(skinPercentText(99, '%'), null)
+  assert.equal(skinPercentText(99, undefined), null)
+  assert.equal(skinPercentText(99, null), null)
+  assert.equal(skinPercentText(Number.NaN, '99'), null)
+})
+
+test('a skin figure carrying its sign still reads as the ratio', () => {
+  // The inline line keeps the sign outside the figure; the popover block
+  // writes it inside, and both reach here as the characters of one figure.
+  assert.equal(skinPercentText(83.558, '84%'), '83.6')
+})
+
+test('a skin figure never displays a sub-100 ratio as 100%', () => {
+  for (let miss = 1; miss <= 40; miss++) {
+    const percent = (1 - miss / 1e6) * 100
+    const text = skinPercentText(percent, '99.9')
+    assert.equal(Number(text) < 100, true, `${percent} displayed as ${text}%`)
   }
 })

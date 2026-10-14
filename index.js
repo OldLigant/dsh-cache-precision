@@ -37,6 +37,35 @@ export function formatDetailPercent(percent, baseDigits = 1) {
   return percent.toFixed(Math.min(MAX_PERCENT_DIGITS, percentDigits(percent, baseDigits) + 1))
 }
 
+/** One character of a figure, as the skin draws the digits it writes. */
+const FIGURE_CHAR = /[0-9]/
+
+/**
+ * The reading a skin that draws its own figures gets, or null when that
+ * figure is not this ratio.
+ *
+ * dsh-claude-style keeps its own copy of the host's integer-only formatter,
+ * so its figures stop at whole percent: the largest whole percent a partial
+ * hit reaches, ties rounded up and never 100. A figure within one percent of
+ * the ratio is therefore that ratio; anything further off means the figure
+ * stopped being the cache hit, and the skin's own reading is left alone. The
+ * reading written over it is the pill's rough one — the same base the
+ * composer's own label keeps.
+ *
+ * @param percent - the ratio in percent.
+ * @param shown - the figure's text as the skin currently draws it.
+ * @returns the rough reading, or null when the figure is not this ratio.
+ */
+export function skinPercentText(percent, shown) {
+  if (!Number.isFinite(percent)) return null
+  const text = String(shown === undefined || shown === null ? '' : shown)
+  if (!FIGURE_CHAR.test(text)) return null
+  const value = Number(text.replace(/[^0-9.]/g, ''))
+  if (!Number.isFinite(value)) return null
+  if (Math.abs(value - percent) >= 1) return null
+  return formatPercent(percent, 1)
+}
+
 /**
  * Same prompt-side denominator DSH uses for its integer cache-hit badge:
  * uncached input + cache reads + cache writes.

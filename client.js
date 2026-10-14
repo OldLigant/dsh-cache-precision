@@ -10,6 +10,18 @@
  * follows. The session dialog is patched from the tokenUsage projection;
  * the per-turn dialog is recomputed from the exact bucket counts it
  * already displays.
+ *
+ * A skin that draws the session's numbers itself — dsh-claude-style —
+ * keeps the reading on surfaces of its own: the usage block inside the
+ * host's context popover, and the statistics line under the composer while
+ * that position is chosen. Those carry the skin's own copy of the host's
+ * integer-only formatter, so they stop at whole percent. They are read off
+ * the skin's own markers and by structure alone — no version is asked —
+ * and each is written with the pill's rough reading (one decimal, extended
+ * only as far as a sub-100 value needs). A marker that is not there means
+ * the skin is not on the page, or no longer draws that surface: nothing is
+ * written and the skin's own reading stands, which is why a skin update
+ * can never leave half a figure behind.
  */
 
 window.__ModuleLoader__.load({
@@ -186,12 +198,189 @@ window.__ModuleLoader__.load({
       return changed
     }
 
+    // ---------------------------------------------------------------------
+    // dsh-claude-style surfaces (verified against 0.13.3).
+    //
+    // The skin draws the session's numbers itself, so the host's own stats
+    // row and its two session dialogs are hidden while it is on the page and
+    // the reading lives on markers of the skin's own: the usage block it
+    // appends to the host's context popover (`data-dsh-claude-context-stats`)
+    // and, on the `inline` statistics position, the line under the composer
+    // (`data-dsh-claude-inline-stats`). Both figures are per-character spans
+    // (`dsh-claude-digit-group`), which is what carries the skin's own
+    // pop-in animation, so a rewrite clones the skin's spans rather than
+    // writing markup of its own.
+    //
+    // Recognition is by structure alone — the skin's markers, then the
+    // host's own cache-hit words beside the figure — never by a version
+    // number. Anything unrecognized is left untouched: the skin's reading
+    // stands as it drew it. A figure that does not agree with the ratio this
+    // pass read is skipped too, since a streaming frame moves the projection
+    // between the skin's write and this one; a cache-hit row whose figure is
+    // not where this build looks for it is the drift worth a warning, and one
+    // warning says so.
+    // ---------------------------------------------------------------------
+
+    var SKIN_BLOCK = '[data-dsh-claude-context-stats]'
+    var SKIN_ITEM = '.dsh-claude-context-stats-item'
+    var SKIN_ITEM_LABEL = '.dsh-claude-context-stats-label'
+    var SKIN_INLINE = '[data-dsh-claude-inline-stats]'
+    // The inline line's measuring twin is out of flow and holds no reading of
+    // its own; rewriting it would change the width a fit measures.
+    var SKIN_INLINE_PROBE = 'data-dsh-claude-inline-probe'
+    var SKIN_SEGMENT = '.dsh-claude-inline-seg'
+    var SKIN_SEGMENT_LABEL = '.dsh-claude-inline-label'
+    var SKIN_FIGURE = '.dsh-claude-digit-group'
+    /** One character of a figure, as the skin draws the digits it writes. */
+    var FIGURE_CHAR = /[0-9]/
+
+    /**
+     * The skin's reading for a ratio, or null when that figure is not this
+     * ratio. The skin writes the largest whole percent a partial hit reaches
+     * (ties rounded up, never 100), so a figure within one percent of the
+     * ratio is that ratio; anything further off means the figure stopped
+     * being the cache hit and is left alone.
+     */
+    function skinPercentText(percent, shown) {
+      var text = String(shown === undefined || shown === null ? '' : shown)
+      if (!FIGURE_CHAR.test(text)) return null
+      var value = Number(text.replace(/[^0-9.]/g, ''))
+      if (!Number.isFinite(value)) return null
+      if (Math.abs(value - percent) >= 1) return null
+      return formatPercent(percent, 1)
+    }
+
+    /**
+     * Write one figure the way the skin writes it: one span per character,
+     * cloned from the spans already in the group, the last two carrying the
+     * skin's own stagger. A group whose characters are not spans keeps the
+     * text it draws. Returns whether the figure was rewritten.
+     */
+    function writeFigure(group, text) {
+      if ((group.textContent || '') === text) return 0
+      var existing = []
+      for (var i = 0; i < group.children.length; i++) existing.push(group.children[i])
+      if (existing.length === 0) {
+        group.textContent = text
+        return 1
+      }
+      var digit = null
+      var other = null
+      for (var j = 0; j < existing.length; j++) {
+        var own = existing[j].textContent || ''
+        if (digit === null && FIGURE_CHAR.test(own)) digit = existing[j]
+        if (other === null && !FIGURE_CHAR.test(own)) other = existing[j]
+      }
+      var next = []
+      for (var k = 0; k < text.length; k++) {
+        var char = text.charAt(k)
+        var kept = existing[k]
+        if (kept && (kept.textContent || '') === char) {
+          next.push(kept)
+          continue
+        }
+        var source = FIGURE_CHAR.test(char) ? digit : other
+        if (source === null) source = existing[existing.length - 1]
+        var span = source.cloneNode(false)
+        span.textContent = char
+        next.push(span)
+      }
+      for (var m = 0; m < next.length; m++) {
+        var fromEnd = next.length - m
+        if (fromEnd === 2) next[m].setAttribute('data-stagger', '1')
+        else if (fromEnd === 1) next[m].setAttribute('data-stagger', '2')
+        else next[m].removeAttribute('data-stagger')
+      }
+      group.replaceChildren.apply(group, next)
+      return 1
+    }
+
+    /**
+     * One surface's figure. The popover block writes the percent sign inside
+     * the figure; the inline line keeps it in the words the host's template
+     * puts after the number, so there the figure is the digits alone.
+     */
+    function patchSkinFigure(group, percent, sign) {
+      var current = group.textContent || ''
+      if (current.slice(current.length - sign.length) !== sign) return 0
+      var shown = sign === '' ? current : current.slice(0, current.length - sign.length)
+      var next = skinPercentText(percent, shown)
+      if (next === null) return 0
+      return writeFigure(group, next + sign)
+    }
+
+    /** Whether a row's label is the cache hit, whatever figure stands beside it. */
+    function hasHitLabel(row, labelSelector) {
+      var label = row.querySelector(labelSelector)
+      return label !== null && HIT_LABELS.indexOf((label.textContent || '').trim()) >= 0
+    }
+
+    /** The figure of a row whose label is the cache hit, or null for any other row. */
+    function skinRowFigure(row, labelSelector) {
+      if (!hasHitLabel(row, labelSelector)) return null
+      return row.querySelector(SKIN_FIGURE)
+    }
+
+    /**
+     * Every cache-hit figure the skin draws. `labelOnly` counts the rows
+     * whose label is the cache hit while no figure of the skin's was found
+     * beside it — the one drift worth reporting, since the row is there and
+     * its number is not where this build looks for it. A surface with no such
+     * row at all (the skin's skeleton while the projections have not answered,
+     * or a session that never billed) says nothing.
+     */
+    function patchSkinSurfaces(value, root) {
+      var result = { changed: 0, labelOnly: 0 }
+      var blocks = root.querySelectorAll(SKIN_BLOCK)
+      for (var i = 0; i < blocks.length; i++) {
+        var rows = blocks[i].querySelectorAll(SKIN_ITEM)
+        for (var j = 0; j < rows.length; j++) {
+          var group = skinRowFigure(rows[j], SKIN_ITEM_LABEL)
+          if (group === null) {
+            if (hasHitLabel(rows[j], SKIN_ITEM_LABEL)) result.labelOnly++
+            continue
+          }
+          result.changed += patchSkinFigure(group, value.percent, '%')
+        }
+      }
+      var lines = root.querySelectorAll(SKIN_INLINE)
+      for (var k = 0; k < lines.length; k++) {
+        if (lines[k].hasAttribute(SKIN_INLINE_PROBE)) continue
+        var segments = lines[k].querySelectorAll(SKIN_SEGMENT)
+        for (var l = 0; l < segments.length; l++) {
+          var figure = skinRowFigure(segments[l], SKIN_SEGMENT_LABEL)
+          if (figure === null) {
+            if (hasHitLabel(segments[l], SKIN_SEGMENT_LABEL)) result.labelOnly++
+            continue
+          }
+          result.changed += patchSkinFigure(figure, value.percent, '')
+        }
+      }
+      return result
+    }
+
+    /** Reported once per page, so a skin that moved its figures is noticed without flooding the console. */
+    var skinDriftReported = false
+
+    function reportSkinDrift() {
+      if (skinDriftReported) return
+      skinDriftReported = true
+      if (typeof console === 'undefined' || typeof console.warn !== 'function') return
+      console.warn(
+        '[dsh-cache-precision] dsh-claude-style draws a cache-hit row whose figure this build does not ' +
+        'recognize (verified against dsh-claude-style 0.13.3); leaving the reading to the skin.',
+      )
+    }
+
     function applyPatch(usage, root) {
       var value = cacheHitPercent(usage)
       if (!value || !root || typeof document === 'undefined') return 0
       var changed = patchPillLabels(value, root)
       changed += patchSessionDialog(value, root)
       changed += patchTurnDialogs(root)
+      var skin = patchSkinSurfaces(value, root)
+      changed += skin.changed
+      if (skin.labelOnly > 0) reportSkinDrift()
       return changed
     }
 

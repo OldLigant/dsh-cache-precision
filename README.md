@@ -37,6 +37,25 @@ builds with the single StatsLine row the label rewrite still applies.
    `packages/client/ui-chat/src/client/chat/token-format.ts` of the
    deepseek-harness sources). The cache is reported as it is.
 
+4. **Skins that draw the numbers themselves.** The Claude Code skin
+   (dsh-claude-style) hides the host's stats row and both session dialogs and
+   keeps its own copy of the host's integer-only formatter, so the usage block
+   it puts inside the context popover and the statistics line it draws under
+   the composer (`inline` position) stop at whole percent. Both figures are
+   recognised by the skin's own markers and rewritten with the pill's rough
+   reading — one decimal, extended only as far as a sub-100 value needs. The
+   figures are drawn as one span per character there, so the rewrite clones the
+   skin's own spans and leaves its pop-in animation where it is.
+
+Recognition is by structure alone, never by version: a surface the skin does
+not draw, or one whose rows no longer look like rows, is left untouched whole,
+and the reading stands as the skin drew it. A figure that disagrees with the
+ratio this pass read is left alone as well — a streaming frame moves the
+projection between the skin's write and this one — while a cache-hit row whose
+figure is not where this build looks for it is drift worth saying out loud: one
+console warning names it instead of staying silent. This build was verified
+against dsh-claude-style 0.13.3.
+
 The session dialog is patched from the same `tokenUsage` projection dsh
 reads; the per-turn dialog is recomputed from the exact bucket counts it
 already displays, so it stays consistent with the row it sits in. The
