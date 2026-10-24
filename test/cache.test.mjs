@@ -123,26 +123,34 @@ test('a skin figure deepens exactly like the pill near 100%', () => {
   assert.equal(skinPercentText(100, '100'), '100.0')
 })
 
-test('a skin figure is left alone when it is not that ratio', () => {
-  // The skin rounds at most half a percent, so a whole percent away is not
-  // this ratio: the number stopped meaning the cache hit.
-  assert.equal(skinPercentText(12.3, '99'), null)
-  assert.equal(skinPercentText(99, '98'), null)
-  assert.equal(skinPercentText(100, '1'), null)
+test('a skin figure reads the ratio, whatever whole-percent value the skin wrote', () => {
+  // The skin writes an interpolated whole percent while a reading travels to
+  // its new value, so the figure's own number says nothing about the ratio.
+  assert.equal(skinPercentText(12.3, '99'), '12.3')
+  assert.equal(skinPercentText(99, '50'), '99.0')
+  assert.equal(skinPercentText(98.5604, '84'), '98.6')
+})
+
+test('a skin figure that is no longer a percentage is left alone', () => {
+  assert.equal(skinPercentText(99, '1.2M tok'), null)
+  assert.equal(skinPercentText(99, '99.9.9'), null)
+  assert.equal(skinPercentText(99, '99 %'), null)
+  assert.equal(skinPercentText(99, '%'), null)
 })
 
 test('a skin figure with no number in it is left alone', () => {
   assert.equal(skinPercentText(99, ''), null)
-  assert.equal(skinPercentText(99, '%'), null)
   assert.equal(skinPercentText(99, undefined), null)
   assert.equal(skinPercentText(99, null), null)
   assert.equal(skinPercentText(Number.NaN, '99'), null)
 })
 
-test('a skin figure carrying its sign still reads as the ratio', () => {
-  // The inline line keeps the sign outside the figure; the popover block
-  // writes it inside, and both reach here as the characters of one figure.
+test('a skin figure reads the same with or without its sign', () => {
+  // The inline line keeps the sign in the words after the figure; the popover
+  // block writes it inside, so both shapes reach the same reading.
+  assert.equal(skinPercentText(83.558, '84'), '83.6')
   assert.equal(skinPercentText(83.558, '84%'), '83.6')
+  assert.equal(skinPercentText(83.558, '  84%  '), '83.6')
 })
 
 test('a skin figure never displays a sub-100 ratio as 100%', () => {

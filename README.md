@@ -41,20 +41,24 @@ builds with the single StatsLine row the label rewrite still applies.
    (dsh-claude-style) hides the host's stats row and both session dialogs and
    keeps its own copy of the host's integer-only formatter, so the usage block
    it puts inside the context popover and the statistics line it draws under
-   the composer (`inline` position) stop at whole percent. Both figures are
-   recognised by the skin's own markers and rewritten with the pill's rough
-   reading — one decimal, extended only as far as a sub-100 value needs. The
-   figures are drawn as one span per character there, so the rewrite clones the
-   skin's own spans and leaves its pop-in animation where it is.
+   the composer stop at whole percent. The skin writes a figure by comparing
+   the words already in the element with the reading it has, and it writes
+   once per frame while a reading travels to its new value — so a precise
+   number written into that element is taken back on the next frame. The
+   plugin draws the figure itself instead: an element of the skin's own kind
+   and class where the figure stood, with the skin's element hidden behind it,
+   carrying the pill's rough reading (one decimal, extended only as far as a
+   sub-100 value needs). The skin keeps writing into a node nothing shows, and
+   the drawn figure keeps the skin's own look because it carries the skin's
+   own class.
 
-Recognition is by structure alone, never by version: a surface the skin does
-not draw, or one whose rows no longer look like rows, is left untouched whole,
-and the reading stands as the skin drew it. A figure that disagrees with the
-ratio this pass read is left alone as well — a streaming frame moves the
-projection between the skin's write and this one — while a cache-hit row whose
-figure is not where this build looks for it is drift worth saying out loud: one
-console warning names it instead of staying silent. This build was verified
-against dsh-claude-style 0.13.3.
+Recognition is by structure alone, never by version: the skin's own markers,
+the host's cache-hit words beside the figure, and a figure still shaped like a
+percentage. A surface the skin does not draw, or a figure that no longer holds
+a percentage, is left untouched whole — the skin's own reading stands — and a
+figure already drawn is handed back when it stops looking like one. One console
+warning names that drift. This build was verified against dsh-claude-style
+0.17.0 and the 0.19.2 source.
 
 The session dialog is patched from the same `tokenUsage` projection dsh
 reads; the per-turn dialog is recomputed from the exact bucket counts it
