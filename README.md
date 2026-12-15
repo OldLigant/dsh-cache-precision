@@ -77,6 +77,17 @@ re-applies automatically after React re-renders.
   formatter: report the cache as it is; a rate that has not fully hit must
   never read as 100%.
 
+## Compatibility
+
+`engines.dsh` in `package.json` declares the supported DSH runtime range
+`>=0.2.2-rc.5 <0.4.0-0`; prereleases participate in matching, so both
+`0.2.2-rc.5` and `0.3.x` (including `0.3.0-rc.x`) load. `0.3.0-rc.2` was
+re-verified: the host `stats.cacheHit` copy, `data-session-stats-usage`,
+`data-turn-usage-details`, and `dsh-claude-style` 0.23.2's
+`data-dsh-claude-context-stats` / item / label / value / section markers remain.
+The `@deepseek-ai/dsh-client-ui-rewind` removed in `0.3.0-rc.2` is not a
+dependency of this plugin.
+
 ## Install
 
 ```sh

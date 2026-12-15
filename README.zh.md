@@ -61,6 +61,15 @@
 - 动态精度的阶梯刻意沿用 dsh 官方 statline 的格式化逻辑:缓存有多少
   汇报多少,不能没全部命中就给 100%。
 
+## 兼容性
+
+`package.json` 的 `engines.dsh` 声明 DSH 运行时范围 `>=0.2.2-rc.5 <0.4.0-0`；
+预发布版本计入匹配，因此 `0.2.2-rc.5` 与 `0.3.x`（含 `0.3.0-rc.x`）均可加载。
+`0.3.0-rc.2` 已核对：宿主统计 pill 的 `stats.cacheHit` 文案、
+`data-session-stats-usage`、`data-turn-usage-details`，以及 `dsh-claude-style`
+0.23.2 的 `data-dsh-claude-context-stats` / item / label / value / section 标记
+仍在。`0.3.0-rc.2` 移除的 `@deepseek-ai/dsh-client-ui-rewind` 不在本插件依赖内。
+
 ## 安装
 
 ```sh
