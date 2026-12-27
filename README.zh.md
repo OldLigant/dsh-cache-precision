@@ -63,12 +63,20 @@
 
 ## 兼容性
 
-`package.json` 的 `engines.dsh` 声明 DSH 运行时范围 `>=0.2.2-rc.5 <0.4.0-0`；
-预发布版本计入匹配，因此 `0.2.2-rc.5` 与 `0.3.x`（含 `0.3.0-rc.x`）均可加载。
-`0.3.0-rc.2` 已核对：宿主统计 pill 的 `stats.cacheHit` 文案、
+`package.json` 的 `engines.dsh` 声明 DSH 运行时范围 `>=0.2.2-rc.5 <0.5.0-0`；
+预发布版本计入匹配，因此 `0.2.2-rc.5`、`0.3.x` 与 `0.4.x`（含 `0.3.0-rc.x`、
+`0.4.0-rc.1`）均可加载。`0.3.0-rc.2` 已核对：宿主统计 pill 的 `stats.cacheHit` 文案、
 `data-session-stats-usage`、`data-turn-usage-details`，以及 `dsh-claude-style`
 0.23.2 的 `data-dsh-claude-context-stats` / item / label / value / section 标记
 仍在。`0.3.0-rc.2` 移除的 `@deepseek-ai/dsh-client-ui-rewind` 不在本插件依赖内。
+
+`0.4.0-rc.1` 已按源码复核：composer dock 条目仍收到会话标准 props
+（`useProjection`，取 `tokenUsage` 投影），`StatsPills` 与 `TurnUsagePanel`
+仍以 `dl > dt + dd` 渲染 `data-session-stats-usage` / `data-turn-usage-details`，
+`stats.cacheHit` 与 `message.turnUsage.*` 的中英文文案未变。宿主 composer 的 DOM
+增加了包装层并调整了输入框布局；本机已安装的 `dsh-claude-style` 0.23.2 包中仍能找到
+上述标记名，但该皮肤本身尚未针对 `0.4.0-rc.1` 复核。源码层面的挂载点仍能对上，但
+**实际渲染外观与加宽后的统计行尚未在 0.4.0-rc.1 页面里实看**。
 
 ## 安装
 

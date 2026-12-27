@@ -80,13 +80,24 @@ re-applies automatically after React re-renders.
 ## Compatibility
 
 `engines.dsh` in `package.json` declares the supported DSH runtime range
-`>=0.2.2-rc.5 <0.4.0-0`; prereleases participate in matching, so both
-`0.2.2-rc.5` and `0.3.x` (including `0.3.0-rc.x`) load. `0.3.0-rc.2` was
-re-verified: the host `stats.cacheHit` copy, `data-session-stats-usage`,
-`data-turn-usage-details`, and `dsh-claude-style` 0.23.2's
-`data-dsh-claude-context-stats` / item / label / value / section markers remain.
-The `@deepseek-ai/dsh-client-ui-rewind` removed in `0.3.0-rc.2` is not a
-dependency of this plugin.
+`>=0.2.2-rc.5 <0.5.0-0`; prereleases participate in matching, so
+`0.2.2-rc.5`, `0.3.x` and `0.4.x` (including `0.3.0-rc.x` and `0.4.0-rc.1`)
+load. `0.3.0-rc.2` was re-verified: the host `stats.cacheHit` copy,
+`data-session-stats-usage`, `data-turn-usage-details`, and
+`dsh-claude-style` 0.23.2's `data-dsh-claude-context-stats` / item / label /
+value / section markers remain. The `@deepseek-ai/dsh-client-ui-rewind` removed
+in `0.3.0-rc.2` is not a dependency of this plugin.
+
+`0.4.0-rc.1` was re-verified against its source: the composer dock entry still
+receives the session standard props (`useProjection`, for the `tokenUsage`
+projection), `StatsPills` and `TurnUsagePanel` still render
+`data-session-stats-usage` / `data-turn-usage-details` as `dl > dt + dd`, and
+the `stats.cacheHit` and `message.turnUsage.*` zh/en labels are unchanged. The
+composer DOM gained wrappers and a wider-input layout change, and the locally
+installed `dsh-claude-style` 0.23.2 bundle still contains the marker names
+above, but that skin has not been re-verified against `0.4.0-rc.1`. The
+source-level hooks still line up, but **the actual rendered appearance and
+widened stats row have not been checked live on 0.4.0-rc.1 yet**.
 
 ## Install
 

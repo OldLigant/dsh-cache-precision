@@ -1,6 +1,6 @@
 {
   "name": "dsh-cache-precision",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "description": "Adaptive-precision cache-hit readouts for DSH Web's stats pills, usage dialogs, and the dsh-claude-style number surfaces.",
   "type": "module",
   "main": "./index.js",
@@ -17,7 +17,7 @@
   ],
   "license": "MIT",
   "engines": {
-    "dsh": ">=0.2.2-rc.5 <0.4.0-0"
+    "dsh": ">=0.2.2-rc.5 <0.5.0-0"
   },
   "dsh": {
     "bundle": {
